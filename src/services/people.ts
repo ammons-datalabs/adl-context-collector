@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { readFileSync, statSync } from "fs";
 import { resolve, isAbsolute } from "path";
 import yaml from "js-yaml";
 import { loadConfig } from "../config.js";
@@ -8,29 +8,30 @@ interface PeopleConfig {
   dropSet: Set<string>;
 }
 
-let _cached: PeopleConfig | undefined;
+// Keyed on the file's mtime: a long-running server sees roster edits without a restart.
+let _cached: { mtimeMs: number; people: PeopleConfig } | undefined;
 
 function loadPeopleConfig(): PeopleConfig {
-  if (_cached) return _cached;
-
   const config = loadConfig();
   const peopleFile = config.peopleFile;
   const vaultRoot = config.vaultRoot;
 
   if (!peopleFile) {
-    _cached = { aliasMap: new Map(), dropSet: new Set() };
-    return _cached;
+    return { aliasMap: new Map(), dropSet: new Set() };
   }
 
   const fullPath = isAbsolute(peopleFile)
     ? peopleFile
     : resolve(vaultRoot ?? ".", peopleFile);
 
+  const { mtimeMs } = statSync(fullPath);
+  if (_cached?.mtimeMs === mtimeMs) return _cached.people;
+
   const raw = readFileSync(fullPath, "utf-8");
   const parsed = yaml.load(raw) as Record<string, unknown> | null;
   if (!parsed || typeof parsed !== "object") {
-    _cached = { aliasMap: new Map(), dropSet: new Set() };
-    return _cached;
+    _cached = { mtimeMs, people: { aliasMap: new Map(), dropSet: new Set() } };
+    return _cached.people;
   }
 
   const aliasMap = new Map<string, string>();
@@ -56,8 +57,8 @@ function loadPeopleConfig(): PeopleConfig {
     }
   }
 
-  _cached = { aliasMap, dropSet };
-  return _cached;
+  _cached = { mtimeMs, people: { aliasMap, dropSet } };
+  return _cached.people;
 }
 
 function addAlias(map: Map<string, string>, alias: string, canonical: string): void {
