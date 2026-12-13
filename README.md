@@ -332,7 +332,7 @@ claude mcp add -s user --transport http project-vault http://127.0.0.1:47311/mcp
   --header "Authorization: Bearer <token>"
 ```
 
-To keep the token out of the client config, Claude Code can run a `headersHelper` command that prints the header instead. Edits to the people file are picked up on the next call, without a restart.
+To keep the token out of the client config, Claude Code can run a `headersHelper` command that prints the header instead. Edits to the people file are picked up on the next call; changes to the vault config or `.env` need a restart.
 
 ## Local Setup (Ollama)
 
