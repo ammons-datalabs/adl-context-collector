@@ -8,8 +8,9 @@ interface PeopleConfig {
   dropSet: Set<string>;
 }
 
-// Keyed on the file's mtime: a long-running server sees roster edits without a restart.
-let _cached: { mtimeMs: number; people: PeopleConfig } | undefined;
+// Keyed on the file's ctime, which every write or replacement changes, even one that restores
+// the mtime: a long-running server sees roster edits without a restart.
+let _cached: { ctimeMs: number; people: PeopleConfig } | undefined;
 
 function loadPeopleConfig(): PeopleConfig {
   const config = loadConfig();
@@ -24,13 +25,13 @@ function loadPeopleConfig(): PeopleConfig {
     ? peopleFile
     : resolve(vaultRoot ?? ".", peopleFile);
 
-  const { mtimeMs } = statSync(fullPath);
-  if (_cached?.mtimeMs === mtimeMs) return _cached.people;
+  const { ctimeMs } = statSync(fullPath);
+  if (_cached?.ctimeMs === ctimeMs) return _cached.people;
 
   const raw = readFileSync(fullPath, "utf-8");
   const parsed = yaml.load(raw) as Record<string, unknown> | null;
   if (!parsed || typeof parsed !== "object") {
-    _cached = { mtimeMs, people: { aliasMap: new Map(), dropSet: new Set() } };
+    _cached = { ctimeMs, people: { aliasMap: new Map(), dropSet: new Set() } };
     return _cached.people;
   }
 
@@ -57,7 +58,7 @@ function loadPeopleConfig(): PeopleConfig {
     }
   }
 
-  _cached = { mtimeMs, people: { aliasMap, dropSet } };
+  _cached = { ctimeMs, people: { aliasMap, dropSet } };
   return _cached.people;
 }
 

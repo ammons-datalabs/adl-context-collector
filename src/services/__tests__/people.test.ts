@@ -126,18 +126,19 @@ alex:
     );
   });
 
-  it("picks up an edited people.yaml without a restart", async () => {
+  it("picks up an edit without a restart, even one that keeps the old modification time", async () => {
     const { canonicalizePeople } = await loadWith(`
 alex: {}
 `);
+    const kept = new Date("2026-01-01T00:00:00Z");
+    utimesSync(yamlPath, kept, kept);
     expect(canonicalizePeople(["kitekeeper"])).toEqual(["kitekeeper"]);
 
     writeFileSync(yamlPath, `
 alex:
   aliases: [kitekeeper]
 `);
-    const later = new Date(Date.now() + 60_000);
-    utimesSync(yamlPath, later, later);
+    utimesSync(yamlPath, kept, kept);
 
     expect(canonicalizePeople(["kitekeeper"])).toEqual(["alex"]);
   });
