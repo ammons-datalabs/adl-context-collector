@@ -4,6 +4,8 @@ import pgvector from "pgvector";
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
 });
+// The server dropping an idle client emits here; with no listener the process would exit.
+pool.on("error", (err) => console.error("Postgres pool error:", err.message));
 
 let initialized = false;
 

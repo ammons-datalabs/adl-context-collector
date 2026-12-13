@@ -14,9 +14,10 @@ const h = vi.hoisted(() => {
   return { clientQuery, release, client, connect, poolQuery };
 });
 
-vi.mock("pg", () => {
+vi.mock("pg", async () => {
+  const { EventEmitter } = await import("events");
   function Pool() {
-    return { query: h.poolQuery, connect: h.connect };
+    return Object.assign(new EventEmitter(), { query: h.poolQuery, connect: h.connect });
   }
   return { default: { Pool, types: { setTypeParser: vi.fn() } } };
 });
@@ -74,5 +75,14 @@ describe("withTransaction", () => {
     ).rejects.toThrow("fn failed");
     expect(h.release).toHaveBeenCalledTimes(1);
     expect(h.release.mock.calls[0][0]).toBeInstanceOf(Error);
+  });
+});
+
+describe("pool errors", () => {
+  it("survives an idle client's error instead of crashing the process", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getPool } = await import("../db.js");
+    const pool = await getPool();
+    expect(() => pool.emit("error", new Error("terminating connection"))).not.toThrow();
   });
 });
