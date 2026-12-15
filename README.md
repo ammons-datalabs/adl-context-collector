@@ -321,7 +321,7 @@ Each vault appears as a separate MCP server with its own tool prefix (`personal-
 Over stdio, every client session starts its own server process. To share one long-running process per vault across sessions, set `MCP_HTTP_PORT`:
 
 ```bash
-MCP_HTTP_PORT=47311 MCP_AUTH_TOKEN=<token> DOTENV_CONFIG_PATH=~/vaults/work/.env \
+MCP_HTTP_PORT=47311 MCP_AUTH_TOKEN=your-token-here DOTENV_CONFIG_PATH=~/vaults/work/.env \
   npx tsx /path/to/adl-context-collector/src/index.ts
 ```
 
@@ -329,7 +329,7 @@ The server listens on 127.0.0.1 only and answers `POST /mcp`. It refuses to star
 
 ```bash
 claude mcp add -s user --transport http project-vault http://127.0.0.1:47311/mcp \
-  --header "Authorization: Bearer <token>"
+  --header "Authorization: Bearer your-token-here"
 ```
 
 To keep the token out of the client config, Claude Code can run a `headersHelper` command that prints the header instead. Edits to the people file are picked up on the next call; changes to the vault config or `.env` need a restart.
