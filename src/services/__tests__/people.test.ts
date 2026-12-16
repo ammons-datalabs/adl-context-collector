@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { writeFileSync, mkdtempSync, rmSync } from "fs";
+import { writeFileSync, mkdtempSync, rmSync, utimesSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 
@@ -124,6 +124,23 @@ alex:
     expect(() => mod.canonicalizePeople(["shared"])).toThrow(
       /alias 'shared' maps to both/,
     );
+  });
+
+  it("picks up an edit without a restart, even one that keeps the old modification time", async () => {
+    const { canonicalizePeople } = await loadWith(`
+alex: {}
+`);
+    const kept = new Date("2026-01-01T00:00:00Z");
+    utimesSync(yamlPath, kept, kept);
+    expect(canonicalizePeople(["kitekeeper"])).toEqual(["kitekeeper"]);
+
+    writeFileSync(yamlPath, `
+alex:
+  aliases: [kitekeeper]
+`);
+    utimesSync(yamlPath, kept, kept);
+
+    expect(canonicalizePeople(["kitekeeper"])).toEqual(["alex"]);
   });
 
   it("ignores reserved underscore-prefixed keys other than _drop", async () => {

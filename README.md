@@ -316,6 +316,24 @@ claude mcp add -s user project-vault \
 
 Each vault appears as a separate MCP server with its own tool prefix (`personal-vault - search_context`, `project-vault - save_fact`, etc.).
 
+### Running over HTTP
+
+Over stdio, every client session starts its own server process. To share one long-running process per vault across sessions, set `MCP_HTTP_PORT`:
+
+```bash
+MCP_HTTP_PORT=47311 MCP_AUTH_TOKEN=your-token-here DOTENV_CONFIG_PATH=~/vaults/work/.env \
+  npx tsx /path/to/adl-context-collector/src/index.ts
+```
+
+The server listens on 127.0.0.1 only and answers `POST /mcp`. It refuses to start without `MCP_AUTH_TOKEN`, and every request must carry `Authorization: Bearer <token>`. It keeps no per-client session. Register it as an `http` server:
+
+```bash
+claude mcp add -s user --transport http project-vault http://127.0.0.1:47311/mcp \
+  --header "Authorization: Bearer your-token-here"
+```
+
+To keep the token out of the client config, Claude Code can run a `headersHelper` command that prints the header instead. Edits to the people file are picked up on the next call; changes to the vault config or `.env` need a restart.
+
 ## Local Setup (Ollama)
 
 To keep all data on your machine — no API calls to OpenAI — use [Ollama](https://ollama.com) as your embedder and (optionally) metadata extractor.
@@ -372,7 +390,7 @@ Change your config's `embedder` back to OpenAI settings. If you previously had O
 
 ## Security
 
-context-collector runs as a local stdio process — it has no network listener and no authentication layer. The trust boundary is your local operating system user account. If an attacker can run code as your user, they already have access to everything the MCP server can see.
+By default context-collector runs as a local stdio process, with no network listener and no authentication layer. The trust boundary is your local operating system user account. [HTTP mode](#running-over-http) adds a listener on 127.0.0.1 guarded by a bearer token; any local process holding the token has the same access as a stdio client. If an attacker can run code as your user, they already have access to everything the MCP server can see.
 
 This is a meaningful improvement over storing context in cloud conversation histories — a provider account compromise no longer exposes your entire knowledge base. But local-only is not a sandbox. The strongest practical controls are OS-level.
 

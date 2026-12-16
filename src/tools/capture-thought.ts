@@ -40,6 +40,7 @@ export async function captureThought(args: {
   const captureType = args.type ?? (metadata?.type || "thought");
 
   const { embedder } = loadConfig();
+  const people = canonicalizePeople(metadata?.people);
 
   const row = await withTransaction(async (client) => {
     const result = await client.query(
@@ -51,7 +52,7 @@ export async function captureThought(args: {
         captureType,
         domain,
         metadata?.topics ?? [],
-        canonicalizePeople(metadata?.people),
+        people,
         metadata?.action_items ?? [],
         metadata?.dates ? JSON.stringify(metadata.dates) : "{}",
         SOURCE_TYPES.CLAUDE_CAPTURE,
@@ -69,7 +70,6 @@ export async function captureThought(args: {
   });
 
   const topics = metadata?.topics ?? [];
-  const people = canonicalizePeople(metadata?.people);
   const actionItems = metadata?.action_items ?? [];
   return {
     content: [
